@@ -1,14 +1,17 @@
 "use client"
 
 import { useCodeEditorStore } from "@/store/useCodeEditorStore"
-import { AlertTriangle, CheckCircle, Clock, Copy, Terminal } from "lucide-react"
+import { AlertTriangle, CheckCircle, Clock, Copy, Sparkles, Terminal } from "lucide-react"
 import { useState } from "react"
 import RunningCodeSkeleton from "./RunningCodeSkeleton"
+import AiAnalysisPanel from "./AiAnalysisPanel"
+
+type Tab = "output" | "ai"
 
 function OutputPanel() {
-
   const { output, error, isRunning } = useCodeEditorStore()
   const [isCopied, setIsCopied] = useState(false)
+  const [activeTab, setActiveTab] = useState<Tab>("output")
 
   const hasContent = error || output
 
@@ -16,24 +19,42 @@ function OutputPanel() {
     if (!hasContent) return
     await navigator.clipboard.writeText(error || output)
     setIsCopied(true)
-    setTimeout(() => {
-      setIsCopied(false)
-    }, 2000)
+    setTimeout(() => setIsCopied(false), 2000)
   }
+
   return (
     <div className="relative bg-[#181825] rounded-xl p-4 ring-1 ring-gray-800/50">
+      {/* Tab bar */}
       <div className="flex items-center justify-between mb-3">
-        <div className="flex items-center gap-2">
-          <div className="flex items-center justify-center w-6 h-6 rounded-lg bg-[#1e1e2e] ring-1 ring-gray-800/50">
-            <Terminal className="w-4 h-4 text-blue-400" />
-          </div>
-          <span className="text-sm font-medium text-gray-300">Output</span>
+        <div className="flex items-center gap-1 bg-[#1e1e2e] rounded-lg p-1 ring-1 ring-gray-800/50">
+          <button
+            onClick={() => setActiveTab("output")}
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition-all ${
+              activeTab === "output"
+                ? "bg-[#313244] text-white"
+                : "text-gray-400 hover:text-gray-300"
+            }`}
+          >
+            <Terminal className="w-3.5 h-3.5" />
+            Output
+          </button>
+          <button
+            onClick={() => setActiveTab("ai")}
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition-all ${
+              activeTab === "ai"
+                ? "bg-[#313244] text-white"
+                : "text-gray-400 hover:text-gray-300"
+            }`}
+          >
+            <Sparkles className="w-3.5 h-3.5 text-purple-400" />
+            AI Analysis
+          </button>
         </div>
 
-        {hasContent && (
+        {activeTab === "output" && hasContent && (
           <button
             onClick={handleCopy}
-            className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs text-gray-400 hover:text-gray-300 bg-[#1e1e2e] 
+            className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs text-gray-400 hover:text-gray-300 bg-[#1e1e2e]
             rounded-lg ring-1 ring-gray-800/50 hover:ring-gray-700/50 transition-all"
           >
             {isCopied ? (
@@ -51,13 +72,10 @@ function OutputPanel() {
         )}
       </div>
 
-      {/* Output Area */}
-      <div className="relative">
-        <div
-          className="relative bg-[#1e1e2e]/50 backdrop-blur-sm border border-[#313244] 
-        rounded-xl p-4 h-[600px] overflow-auto font-mono text-sm"
-        >
-          {isRunning ? (
+      {/* Panel content */}
+      <div className="relative bg-[#1e1e2e]/50 backdrop-blur-sm border border-[#313244] rounded-xl p-4 h-[600px] overflow-auto font-mono text-sm">
+        {activeTab === "output" ? (
+          isRunning ? (
             <RunningCodeSkeleton />
           ) : error ? (
             <div className="flex items-start gap-3 text-red-400">
@@ -66,7 +84,7 @@ function OutputPanel() {
                 <div className="font-medium">Execution Error</div>
                 <pre className="whitespace-pre-wrap text-red-400/80">{error}</pre>
               </div>
-            </div> 
+            </div>
           ) : output ? (
             <div className="space-y-2">
               <div className="flex items-center gap-2 text-emerald-400 mb-3">
@@ -82,8 +100,10 @@ function OutputPanel() {
               </div>
               <p className="text-center">Run your code to see the output here...</p>
             </div>
-          )}
-        </div>
+          )
+        ) : (
+          <AiAnalysisPanel />
+        )}
       </div>
     </div>
   )

@@ -17,8 +17,24 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "codeZilla",
-  description: "Share and run snippets with the community.",
+  title: {
+    default: "codeZilla",
+    template: "%s | codeZilla",
+  },
+  description: "A fast, browser-based code editor. Write, run, and share code snippets in 10+ languages — no setup required.",
+  keywords: ["code editor", "online compiler", "code snippets", "programming", "javascript", "python", "cpp"],
+  authors: [{ name: "codeZilla" }],
+  openGraph: {
+    type: "website",
+    siteName: "codeZilla",
+    title: "codeZilla — Online Code Editor",
+    description: "Write, run, and share code snippets in 10+ languages directly in your browser.",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "codeZilla — Online Code Editor",
+    description: "Write, run, and share code snippets in 10+ languages directly in your browser.",
+  },
 };
 
 export default function RootLayout({
@@ -38,7 +54,7 @@ export default function RootLayout({
 
           <Footer />
           <Toaster />
-          
+
         </body>
       </html>
     </ClerkProvider>

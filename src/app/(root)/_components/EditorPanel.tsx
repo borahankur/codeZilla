@@ -5,7 +5,11 @@ import { defineMonacoThemes, LANGUAGE_CONFIG } from '../_constants'
 import Image from 'next/image'
 import { motion } from 'framer-motion'
 import { TypeIcon, RotateCcwIcon, ShareIcon } from 'lucide-react'
-import { Editor } from '@monaco-editor/react'
+import dynamic from "next/dynamic"
+const Editor = dynamic(() => import("@monaco-editor/react").then(m => m.Editor), {
+  ssr: false,
+  loading: () => <div className="h-[600px] bg-[#1e1e2e] rounded-xl animate-pulse" />,
+})
 import { useClerk } from '@clerk/nextjs'
 import { EditorPanelSkeleton } from './EditorPanelSkeleton'
 import useMounted from '@/hooks/useMounted'
@@ -47,7 +51,7 @@ function EditorPanel() {
     setFontSize(size)
     localStorage.setItem("editor-font-size", size.toString())
   }
-  if(!mounted) return null;
+  if (!mounted) return <EditorPanelSkeleton />;
 
 
   return (
@@ -115,6 +119,7 @@ function EditorPanel() {
             theme={theme}
             beforeMount={defineMonacoThemes}
             onMount={(editor) => setEditor(editor)}
+            loading={<div className="h-[600px] bg-[#1e1e2e] rounded-xl animate-pulse" />}
             options={{
               minimap: { enabled: false },
               fontSize,

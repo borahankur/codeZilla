@@ -9,14 +9,11 @@ export function EditorPanelSkeleton() {
         <div className="relative rounded-xl overflow-hidden ring-1 ring-white/[0.05]">
           <div className="absolute inset-0 bg-gradient-to-br from-blue-500/5 via-transparent to-purple-500/5" />
           <div className="h-[600px] bg-[#1e1e2e]/50 backdrop-blur-sm p-4">
-            {/* Code line skeletons */}
-            {[...Array(15)].map((_, i) => (
+            {/* Code line skeletons — fixed widths to avoid SSR/client hydration mismatch */}
+            {[75, 45, 60, 30, 80, 55, 40, 70, 35, 65, 50, 42, 78, 28, 58].map((width, i) => (
               <div key={i} className="flex items-center gap-4 mb-3">
-                <div className={`w-12 h-4 bg-white/5 rounded`} />
-                <div
-                  className={`h-4 bg-white/5 rounded`}
-                  style={{ width: `${Math.random() * 60 + 20}%` }}
-                />
+                <div className="w-12 h-4 bg-white/5 rounded" />
+                <div className="h-4 bg-white/5 rounded" style={{ width: `${width}%` }} />
               </div>
             ))}
           </div>

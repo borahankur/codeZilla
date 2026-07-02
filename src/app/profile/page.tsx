@@ -64,7 +64,7 @@ function ProfilePage() {
                 {/* Profile Header */}
 
                 {userStats && userData && (
-                    <ProfileHeader userStats={userStats} userData={userData} user={user!} />
+                    <ProfileHeader userStats={userStats} userData={userData} user={user!} starredSnippetsCount={starredSnippets?.length ?? 0} />
                 )}
 
                 {(userStats === undefined || !isLoaded) && <ProfileHeaderSkeleton />}

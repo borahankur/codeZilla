@@ -1,5 +1,6 @@
 import { ConvexError, v } from "convex/values";
 import { mutation, query } from "./_generated/server";
+import { paginationOptsValidator } from "convex/server";
 
 export const createSnippet = mutation({
     args: {
@@ -28,9 +29,15 @@ export const createSnippet = mutation({
 })
 
 export const getSnippets = query({
+    args: { paginationOpts: paginationOptsValidator },
+    handler: async (ctx, args) => {
+        return await ctx.db.query("snippets").order("desc").paginate(args.paginationOpts)
+    },
+})
+
+export const getAllSnippetIds = query({
     handler: async (ctx) => {
-        const snippets = await ctx.db.query("snippets").order("desc").collect()
-        return snippets
+        return await ctx.db.query("snippets").order("desc").collect()
     },
 })
 

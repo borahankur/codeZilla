@@ -2,90 +2,135 @@ import { httpRouter } from "convex/server";
 import { httpAction } from './_generated/server'
 import { Webhook } from "svix";
 import { WebhookEvent } from "@clerk/nextjs/server";
-import { api, internal } from './_generated/api';
+import { api } from './_generated/api';
 
-const http = httpRouter()
+const http = httpRouter();
+
+async function verifyRazorpaySignature(
+    payload: string,
+    signature: string,
+    secret: string
+): Promise<boolean> {
+    const encoder = new TextEncoder();
+    const key = await crypto.subtle.importKey(
+        "raw",
+        encoder.encode(secret),
+        { name: "HMAC", hash: "SHA-256" },
+        false,
+        ["sign"]
+    );
+    const buffer = await crypto.subtle.sign("HMAC", key, encoder.encode(payload));
+    const expectedHex = Array.from(new Uint8Array(buffer))
+        .map(b => b.toString(16).padStart(2, "0"))
+        .join("");
+    return expectedHex === signature;
+}
 
 http.route({
-    path: '/lemon-squeezy-webhook',
+    path: '/razorpay-webhook',
     method: 'POST',
     handler: httpAction(async (ctx, request) => {
-        const payloadString = await request.text()
-        const signature = request.headers.get('X-Signature')
+        const payloadString = await request.text();
+        const signature = request.headers.get('x-razorpay-signature');
         if (!signature) {
-            throw new Response("Missing X-Signature header", { status: 400 })
+            return new Response("Missing X-Razorpay-Signature header", { status: 400 });
         }
+
+        const webhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET;
+        if (!webhookSecret) {
+            return new Response("Webhook secret not configured", { status: 500 });
+        }
+
+        const isValid = await verifyRazorpaySignature(payloadString, signature, webhookSecret);
+        if (!isValid) {
+            return new Response("Invalid signature", { status: 400 });
+        }
+
         try {
-            const payload = await ctx.runAction(internal.lemonSqueezy.verifyWebhook, {
-                payload: payloadString,
-                signature
-            })
-            if (payload.meta.event_name === "order_created") {
-                const { data } = payload
-                const { success } = await ctx.runMutation(api.users.upgradeToPro, {
-                    email: data.attributes.user_email,
-                    lemonSqueezyCustomerId: data.attributes.customer_id.toString(),
-                    lemonSqueezyOrderId: data.id,
-                    amount: data.attributes.total,
-                })
+            const event = JSON.parse(payloadString);
+            if (event.event === "payment.captured") {
+                const payment = event.payload.payment.entity;
+                const userId = payment.notes?.userId;
+                if (!userId) {
+                    console.log("No userId in payment notes, cannot upgrade user");
+                    return new Response("Webhook processed", { status: 200 });
+                }
+
+                await ctx.runMutation(api.users.upgradeToPro, {
+                    userId,
+                    razorpayOrderId: payment.order_id,
+                    razorpayPaymentId: payment.id,
+                });
             }
-            return new Response("Webhook processed successfully", { status: 200 })
+            return new Response("Webhook processed successfully", { status: 200 });
         } catch (error) {
-            console.log("Webhook Error", error)
-            return new Response("Error processing webhook", { status: 500 })
+            console.log("Error processing Razorpay webhook", error);
+            return new Response("Error processing webhook", { status: 500 });
         }
-    })
-})
+    }),
+});
 
 http.route({
     path: "/clerk-webhook",
     method: "POST",
-
     handler: httpAction(async (ctx, request) => {
-        const webhookSecret = process.env.CLERK_WEBHOOK_SECRET
+        const webhookSecret = process.env.CLERK_WEBHOOK_SECRET;
         if (!webhookSecret) {
-            throw new Error("Missing webhook secret")
+            throw new Error("Missing webhook secret");
         }
 
-        const svix_id = request.headers.get("svix-id")
-        const svix_signature = request.headers.get("svix-signature")
-        const svix_timestamp = request.headers.get("svix-timestamp")
+        const svix_id        = request.headers.get("svix-id");
+        const svix_signature = request.headers.get("svix-signature");
+        const svix_timestamp = request.headers.get("svix-timestamp");
 
         if (!svix_id || !svix_signature || !svix_timestamp) {
-            return new Response("Missing svix headers!!", { status: 400 })
+            return new Response("Missing svix headers!!", { status: 400 });
         }
-        const payload = await request.json()
-        const body = JSON.stringify(payload)
 
-        const wh = new Webhook(webhookSecret)
-        let evt: WebhookEvent
+        const payload = await request.json();
+        const body = JSON.stringify(payload);
+
+        const wh = new Webhook(webhookSecret);
+        let evt: WebhookEvent;
 
         try {
             evt = wh.verify(body, {
-                "svix-id": svix_id,
+                "svix-id":        svix_id,
                 "svix-timestamp": svix_timestamp,
                 "svix-signature": svix_signature,
-            }) as WebhookEvent
+            }) as WebhookEvent;
         } catch (error) {
-            console.log("Error verifying the webhook", error)
-            throw new Response("Error occured", { status: 400 })
+            console.log("Error verifying the webhook", error);
+            return new Response("Error occured", { status: 400 });
         }
 
-        const eventType = evt.type
-        if (eventType === "user.created") {
-            const { id, first_name, last_name, email_addresses } = evt.data
-            const email = email_addresses[0].email_address
-            const name = `${first_name || ""} ${last_name || ""}`.trim()
+        if (evt.type === "user.created") {
+            const { id, email_addresses, first_name, last_name } = evt.data;
+            const email = email_addresses[0].email_address;
+            const name  = `${first_name || ""} ${last_name || ""}`.trim();
 
             try {
-                await ctx.runMutation(api.users.syncUser, { userId: id, name: name, email: email })
+                await ctx.runMutation(api.users.syncUser, { userId: id, name, email });
             } catch (error) {
-                console.log("error in creating a user", error)
-                return new Response("Error creating a new user", { status: 500 })
+                console.log("error in creating a user", error);
+                return new Response("Error creating a new user", { status: 500 });
             }
         }
-        return new Response("Webhook processed successfully", { status: 200 })
-    })
-})
 
-export default http
+        if (evt.type === "user.deleted") {
+            const { id } = evt.data;
+            if (id) {
+                try {
+                    await ctx.runMutation(api.users.deleteUser, { userId: id });
+                } catch (error) {
+                    console.log("error deleting user", error);
+                    return new Response("Error deleting user", { status: 500 });
+                }
+            }
+        }
+
+        return new Response("Webhook processed successfully", { status: 200 });
+    }),
+});
+
+export default http;

@@ -1,5 +1,3 @@
-import { useQuery } from "convex/react";
-import { api } from "../../../../convex/_generated/api";
 import { Activity, Timer, Star, Trophy, Code2, TrendingUp, Zap, UserIcon } from "lucide-react";
 import { motion } from "framer-motion";
 import { Id } from "../../../../convex/_generated/dataModel";
@@ -21,18 +19,18 @@ interface ProfileHeaderProps {
     _id: Id<"users">;
     _creationTime: number;
     proSince?: number | undefined;
-    lemonSqueezyCustomerId?: string | undefined;
-    lemonSqueezyOrderId?: string | undefined;
+    razorpayOrderId?: string | undefined;
+    razorpayPaymentId?: string | undefined;
     name: string;
     userId: string;
     email: string;
     isPro: boolean;
   };
   user: UserResource;
+  starredSnippetsCount: number;
 }
 
-function ProfileHeader({ userStats, userData, user }: ProfileHeaderProps) {
-  const starredSnippets = useQuery(api.snippets.getStarredSnippets)
+function ProfileHeader({ userStats, userData, user, starredSnippetsCount }: ProfileHeaderProps) {
   const STATS = [
     {
       label: "Code Executions",
@@ -49,7 +47,7 @@ function ProfileHeader({ userStats, userData, user }: ProfileHeaderProps) {
     },
     {
       label: "Starred Snippets",
-      value: starredSnippets?.length ?? 0,
+      value: starredSnippetsCount,
       icon: Star,
       color: "from-yellow-500 to-orange-500",
       gradient: "group-hover:via-yellow-400",
@@ -89,6 +87,9 @@ function ProfileHeader({ userStats, userData, user }: ProfileHeaderProps) {
           <Image
             src={user.imageUrl}
             alt="Profile"
+            width={96}
+            height={96}
+            priority
             className="w-24 h-24 rounded-full border-4 border-gray-800/50 relative z-10 group-hover:scale-105 transition-transform"
           />
           {userData.isPro && (

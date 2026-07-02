@@ -6,11 +6,11 @@ import { CodeEditorState } from '@/types'
 const getInitialState = () => {
     if (typeof window === "undefined")
         return {
-            language: "javascript",
+            language: "cpp",
             fontSize: 16,
             theme: "vs-dark",
         }
-    const savedLanguage = localStorage.getItem("editor-language") || "javascript"
+    const savedLanguage = localStorage.getItem("editor-language") || "cpp"
     const savedTheme = localStorage.getItem("editor-theme") || "vs-dark"
     const savedFontSize = localStorage.getItem("editor-font-size") || 16
 
@@ -70,7 +70,7 @@ export const useCodeEditorStore = create<CodeEditorState>((set, get) => {
             set({ isRunning: true, error: null, output: "" })
             try {
                 const runtime = LANGUAGE_CONFIG[language].pistonRuntime
-                const response = await fetch('https://emkc.org/api/v2/piston/execute', {
+                const response = await fetch('/api/execute', {
                     method: "POST",
                     headers: {
                         "Content-Type": "application/json",

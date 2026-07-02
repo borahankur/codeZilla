@@ -1,22 +1,26 @@
 "use client"
 
-import { useQuery } from "convex/react"
+import { usePaginatedQuery } from "convex/react"
 import { api } from "../../../convex/_generated/api"
 import { useState } from "react"
 import SnippetsPageSkeleton from "./_components/SnippetsPageSkeleton"
 import NavigationHeader from "@/components/NavigationHeader"
 import { AnimatePresence, motion } from "framer-motion"
-import { BookOpen, Code, Grid, Layers, Search, Tag, X } from "lucide-react"
+import { BookOpen, ChevronDown, Code, Grid, Layers, Loader2, Search, Tag, X } from "lucide-react"
 import SnippetCard from "./_components/SnippetCard"
 import Image from "next/image"
 
 function SnippetsPage() {
-    const snippets = useQuery(api.snippets.getSnippets)
+    const { results: snippets, status, loadMore } = usePaginatedQuery(
+        api.snippets.getSnippets,
+        {},
+        { initialNumItems: 12 }
+    )
     const [searchQuery, setSearchQuery] = useState("")
     const [selectedLanguage, setSelectedLanguage] = useState<string | null>(null)
     const [view, setView] = useState<"grid" | "list">("grid")
 
-    if (snippets === undefined) {
+    if (status === "LoadingFirstPage") {
         return (
             <div className="min-h-screen">
                 <NavigationHeader />
@@ -110,7 +114,7 @@ function SnippetsPage() {
                                 `}
                             >
                                 <div className="flex items-center gap-2">
-                                    <Image src={`/${lang}.png`} alt={lang} className="w-4 h-4 object-contain" />
+                                    <Image src={`/${lang}.png`} alt={lang} width={16} height={16} className="object-contain" />
                                     <span className="text-sm">{lang}</span>
                                 </div>
                             </button>
@@ -169,6 +173,25 @@ function SnippetsPage() {
                         ))}
                     </AnimatePresence>
                 </motion.div>
+
+                {/* Load More */}
+                {status === "CanLoadMore" && !searchQuery && !selectedLanguage && (
+                    <div className="flex justify-center mt-10">
+                        <button
+                            onClick={() => loadMore(12)}
+                            className="flex items-center gap-2 px-6 py-3 bg-[#1e1e2e] hover:bg-[#262637] text-gray-300 hover:text-white rounded-xl ring-1 ring-gray-800 transition-all"
+                        >
+                            <ChevronDown className="w-4 h-4" />
+                            Load More
+                        </button>
+                    </div>
+                )}
+
+                {status === "LoadingMore" && (
+                    <div className="flex justify-center mt-10">
+                        <Loader2 className="w-6 h-6 text-gray-500 animate-spin" />
+                    </div>
+                )}
 
                 {/* edge case: empty state */}
                 {filteredSnippets.length === 0 && (

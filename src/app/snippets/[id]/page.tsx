@@ -7,7 +7,11 @@ import { Id } from "../../../../convex/_generated/dataModel"
 import SnippetLoadingSkeleton from "./_components/SnippetLoadingSkeleton"
 import NavigationHeader from "@/components/NavigationHeader"
 import { Clock, Code, MessageSquare, User } from "lucide-react"
-import { Editor } from "@monaco-editor/react"
+import dynamic from "next/dynamic"
+const Editor = dynamic(() => import("@monaco-editor/react").then(m => m.Editor), {
+    ssr: false,
+    loading: () => <div className="h-[600px] bg-[#1e1e2e] rounded-xl animate-pulse" />,
+})
 import { defineMonacoThemes, LANGUAGE_CONFIG } from "@/app/(root)/_constants"
 import CopyButton from "./_components/CopyButton"
 import Comments from "./_components/Comments"
@@ -33,6 +37,8 @@ function SnippetDetailPage() {
                                     <Image
                                         src={`/${snippet.language}.png`}
                                         alt={`${snippet.language} logo`}
+                                        width={40}
+                                        height={40}
                                         className="w-full h-full object-contain"
                                     />
                                 </div>
@@ -77,6 +83,7 @@ function SnippetDetailPage() {
                             value={snippet.code}
                             theme="vs-dark"
                             beforeMount={defineMonacoThemes}
+                            loading={<div className="h-[600px] bg-[#1e1e2e] rounded-xl animate-pulse" />}
                             options={{
                                 minimap: { enabled: false },
                                 fontSize: 16,

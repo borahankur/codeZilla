@@ -1,4 +1,15 @@
+import type { Metadata } from "next"
 import { currentUser } from "@clerk/nextjs/server"
+
+export const metadata: Metadata = {
+    title: "Pricing",
+    description: "Upgrade to codeZilla Pro for unlimited language access, AI-powered code analysis, and more.",
+    openGraph: {
+        title: "codeZilla Pricing — Go Pro",
+        description: "Unlock AI code analysis and all languages with a one-time Pro upgrade.",
+        url: "/pricing",
+    },
+}
 import { ConvexHttpClient } from "convex/browser"
 import { api } from "../../../convex/_generated/api"
 import ProPlanView from "./_components/ProPlanView"
@@ -51,7 +62,7 @@ async function PricingPage() {
                             >
                                 <div className="relative">
                                     <div
-                                        className="w-12 h-12 rounded-xl bg-gradient-to-br from-blue-500/10 to-purple-500/10 
+                                        className="w-12 h-12 rounded-xl bg-gradient-to-br from-blue-500/10 to-purple-500/10
                                             flex items-center justify-center mb-4 ring-1 ring-gray-800/60 group-hover:ring-blue-500/20"
                                     >
                                         <feature.icon className="w-6 h-6 text-blue-400" />
@@ -71,7 +82,7 @@ async function PricingPage() {
                         />
                         <div className="relative bg-[#12121a]/90 backdrop-blur-xl rounded-2xl">
                             <div
-                                className="absolute inset-x-0 -top-px h-px bg-gradient-to-r 
+                                className="absolute inset-x-0 -top-px h-px bg-gradient-to-r
               from-transparent via-blue-500/50 to-transparent"
                             />
                             <div className="absolute inset-x-0 -bottom-px h-px bg-gradient-to-r from-transparent via-purple-500/50 to-transparent" />
@@ -84,9 +95,9 @@ async function PricingPage() {
                                     </div>
                                     <h2 className="text-3xl font-semibold text-white mb-4">Lifetime Pro Access</h2>
                                     <div className="flex items-baseline justify-center gap-2 mb-4">
-                                        <span className="text-2xl text-gray-400">$</span>
+                                        <span className="text-2xl text-gray-400">₹</span>
                                         <span className="text-6xl font-semibold bg-gradient-to-r from-gray-100 to-gray-300 text-transparent bg-clip-text">
-                                            39
+                                            89
                                         </span>
                                         <span className="text-xl text-gray-400">one-time</span>
                                     </div>
